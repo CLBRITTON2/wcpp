@@ -1,6 +1,10 @@
+#include <algorithm>
+#include <cstddef>
 #include <cstdint>
+#include <fstream>
 #include <iostream>
 #include <filesystem>
+#include <iterator>
 #include <unordered_set>
 
 int main(int argc, char* argv[]) {
@@ -9,7 +13,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    std::unordered_set<std::string> validFlags = {"-c"};
+    const std::unordered_set<std::string> validFlags = {"-c", "-l"};
     std::string flag = "";
     std::string fileName = "";
     // if flag is passed validate it otherwise no args is all flags = true
@@ -28,8 +32,24 @@ int main(int argc, char* argv[]) {
         fileName = argv[1];
     }
 
-    std::filesystem::path filePath = std::filesystem::path(fileName);
-    std::uintmax_t fileSize = std::filesystem::file_size(filePath);
-    std::cout << fileSize << ' ' << fileName << '\n';
+    const std::filesystem::path filePath = std::filesystem::path(fileName);
+    if (flag == "-c") {
+        std::uintmax_t fileSize = std::filesystem::file_size(filePath);
+        std::cout << fileSize << ' ' << fileName << '\n';
+        return 0;
+    } else if (flag == "-l") {
+        std::size_t lineCount = 0;
+        if (filePath.empty()) {
+            std::cout << lineCount << ' ' << fileName << '\n';
+            return 0;
+        }
+        std::ifstream input(filePath);
+        // Read one character at a time from file stream buffer and count '\n'
+        lineCount = std::count(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>(), '\n');
+        std::cout << lineCount << ' ' << fileName << '\n';
+        return 0;
+    }
+    // No flags will print lines, words, bytes
+    // for now... Do nothing if no flags
     return 0;
 }
