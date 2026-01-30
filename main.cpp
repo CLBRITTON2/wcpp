@@ -5,6 +5,7 @@
 #include <iostream>
 #include <filesystem>
 #include <iterator>
+#include <system_error>
 #include <unordered_set>
 
 int main(int argc, char* argv[]) {
@@ -34,7 +35,11 @@ int main(int argc, char* argv[]) {
 
     const std::filesystem::path filePath = std::filesystem::path(fileName);
     if (flag == "-c") {
-        std::uintmax_t fileSize = std::filesystem::file_size(filePath);
+        std::error_code err;
+        std::uintmax_t fileSize = std::filesystem::file_size(filePath, err);
+        if (err) {
+            std::cerr << "Failed to stat: " << fileName << '\n';
+        }
         std::cout << fileSize << ' ' << fileName << '\n';
         return 0;
     } else if (flag == "-l") {
@@ -44,9 +49,12 @@ int main(int argc, char* argv[]) {
             return 0;
         }
         std::ifstream input(filePath);
+        if (!input) {
+            std::cerr << "Failed to open file: " << fileName << '\n';
+            return 1;
+        }
         // Read one character at a time from file stream buffer and count '\n'
         lineCount = std::count(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>(), '\n');
-        input.close();
         std::cout << lineCount << ' ' << fileName << '\n';
         return 0;
     } else if (flag == "-w") {
@@ -58,11 +66,14 @@ int main(int argc, char* argv[]) {
         // Bench marked against reading a buffer char by char and this is faster
         // I was able to beat this at 500mb+ by reading 8kb chunks at a time char by char but the extra code isn't worth it
         std::ifstream input(filePath);
+        if (!input) {
+            std::cerr << "Failed to open file: " << fileName << '\n';
+            return 1;
+        }
         std::string word;
         while (input >> word) {
             wordCount++;
         }
-        input.close();
         std::cout << wordCount << ' ' << fileName << '\n';
         return 0;
     } else if (flag == "-m") {
@@ -72,18 +83,22 @@ int main(int argc, char* argv[]) {
             return 0;
         }
         std::ifstream input(filePath);
+        if (!input) {
+            std::cerr << "Failed to open file: " << fileName << '\n';
+            return 1;
+        }
         char c;
         // Function call overhead isn't ideal here for large files
         while (input.get(c)) {
             // Count if not a UTF-8 continuation byte
             // 0xC0 = 11000000 in binary
             // 0x80 = 10000000 in binary
-            // (c & 0xC0) masks the top two bits of c to determine whether this is the start of a character or continuation byte
-            if ((c & 0xC0) != 0x80) {
+            // (uc & 0xC0) masks the top two bits of uc to determine whether this is the start of a character or continuation byte
+            unsigned char uc = static_cast<unsigned char>(c);
+            if ((uc & 0xC0) != 0x80) {
                 ++charCount;
             }
         }
-        input.close();
         std::cout << charCount << ' ' << fileName << '\n';
         return 0;
     }
