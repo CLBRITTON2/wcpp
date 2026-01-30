@@ -13,7 +13,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    const std::unordered_set<std::string> validFlags = {"-c", "-l"};
+    const std::unordered_set<std::string> validFlags = {"-c", "-l", "-w"};
     std::string flag = "";
     std::string fileName = "";
     // if flag is passed validate it otherwise no args is all flags = true
@@ -46,7 +46,24 @@ int main(int argc, char* argv[]) {
         std::ifstream input(filePath);
         // Read one character at a time from file stream buffer and count '\n'
         lineCount = std::count(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>(), '\n');
+        input.close();
         std::cout << lineCount << ' ' << fileName << '\n';
+        return 0;
+    } else if (flag == "-w") {
+        std::size_t wordCount = 0;
+        if (filePath.empty()) {
+            std::cout << wordCount << ' ' << fileName << '\n';
+            return 0;
+        }
+        // Bench marked against reading a buffer char by char and this is faster
+        // I was able to beat this at 500mb+ by reading 8kb chunks at a time char by char but the extra code isn't worth it
+        std::ifstream input(filePath);
+        std::string word;
+        while (input >> word) {
+            ++wordCount;
+        }
+        input.close();
+        std::cout << wordCount << ' ' << fileName << '\n';
         return 0;
     }
     // No flags will print lines, words, bytes
