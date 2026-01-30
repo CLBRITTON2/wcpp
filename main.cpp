@@ -13,7 +13,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    const std::unordered_set<std::string> validFlags = {"-c", "-l", "-w"};
+    const std::unordered_set<std::string> validFlags = {"-c", "-l", "-w", "-m"};
     std::string flag = "";
     std::string fileName = "";
     // if flag is passed validate it otherwise no args is all flags = true
@@ -60,10 +60,31 @@ int main(int argc, char* argv[]) {
         std::ifstream input(filePath);
         std::string word;
         while (input >> word) {
-            ++wordCount;
+            wordCount++;
         }
         input.close();
         std::cout << wordCount << ' ' << fileName << '\n';
+        return 0;
+    } else if (flag == "-m") {
+        std::size_t charCount = 0;
+        if (filePath.empty()) {
+            std::cout << charCount << ' ' << fileName << '\n';
+            return 0;
+        }
+        std::ifstream input(filePath);
+        char c;
+        // Function call overhead isn't ideal here for large files
+        while (input.get(c)) {
+            // Count if not a UTF-8 continuation byte
+            // 0xC0 = 11000000 in binary
+            // 0x80 = 10000000 in binary
+            // (c & 0xC0) masks the top two bits of c to determine whether this is the start of a character or continuation byte
+            if ((c & 0xC0) != 0x80) {
+                ++charCount;
+            }
+        }
+        input.close();
+        std::cout << charCount << ' ' << fileName << '\n';
         return 0;
     }
     // No flags will print lines, words, bytes
