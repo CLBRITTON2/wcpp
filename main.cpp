@@ -34,42 +34,49 @@ int main(int argc, char* argv[]) {
     }
 
     const std::filesystem::path filePath = std::filesystem::path(fileName);
-    if (flag == "-c") {
-        std::error_code err;
-        std::uintmax_t fileSize = std::filesystem::file_size(filePath, err);
-        if (err) {
-            std::cerr << "Failed to stat: " << fileName << '\n';
-        }
-        std::cout << fileSize << ' ' << fileName << '\n';
-        return 0;
-    } else if (flag == "-l") {
-        std::size_t lineCount = 0;
-        if (filePath.empty()) {
-            std::cout << lineCount << ' ' << fileName << '\n';
+    if (!std::filesystem::exists(filePath)) {
+        std::cerr << "File not found: " << fileName << '\n';
+        return 1;
+    }
+
+    std::error_code err;
+    std::uintmax_t fileSize = std::filesystem::file_size(filePath, err);
+    if (err) {
+        std::cerr << "Failed to stat: " << fileName << '\n';
+    }
+
+    // Return early if file is empty
+    if (fileSize == 0) {
+        if (flag.empty()) {
+            std::cout << "0 0 " << fileName << '\n';
+            return 0;
+        } else {
+            std::cout << "0 " << fileName << '\n';
             return 0;
         }
-        std::ifstream input(filePath);
-        if (!input) {
-            std::cerr << "Failed to open file: " << fileName << '\n';
-            return 1;
-        }
+    }
+
+    if (flag == "-c") {
+        std::cout << fileSize << ' ' << fileName << '\n';
+        return 0;
+    }
+
+    std::ifstream input(filePath);
+    if (!input) {
+        std::cerr << "Failed to open file: " << fileName << '\n';
+        return 1;
+    }
+
+    if (flag == "-l") {
+        std::size_t lineCount = 0;
         // Read one character at a time from file stream buffer and count '\n'
         lineCount = std::count(std::istreambuf_iterator<char>(input), std::istreambuf_iterator<char>(), '\n');
         std::cout << lineCount << ' ' << fileName << '\n';
         return 0;
     } else if (flag == "-w") {
         std::size_t wordCount = 0;
-        if (filePath.empty()) {
-            std::cout << wordCount << ' ' << fileName << '\n';
-            return 0;
-        }
         // Bench marked against reading a buffer char by char and this is faster
         // I was able to beat this at 500mb+ by reading 8kb chunks at a time char by char but the extra code isn't worth it
-        std::ifstream input(filePath);
-        if (!input) {
-            std::cerr << "Failed to open file: " << fileName << '\n';
-            return 1;
-        }
         std::string word;
         while (input >> word) {
             wordCount++;
@@ -78,15 +85,6 @@ int main(int argc, char* argv[]) {
         return 0;
     } else if (flag == "-m") {
         std::size_t charCount = 0;
-        if (filePath.empty()) {
-            std::cout << charCount << ' ' << fileName << '\n';
-            return 0;
-        }
-        std::ifstream input(filePath);
-        if (!input) {
-            std::cerr << "Failed to open file: " << fileName << '\n';
-            return 1;
-        }
         char c;
         // Function call overhead isn't ideal here for large files
         while (input.get(c)) {
